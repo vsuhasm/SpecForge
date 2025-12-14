@@ -53,16 +53,22 @@ class TargetHead(nn.Module):
         index_json_path = glob.glob(glob_path)
 
         if len(index_json_path) == 0:
-            raise FileNotFoundError(f"No index.json file found in {self.model_path}")
-        if len(index_json_path) > 1:
+            # No index.json found, look for single model file
+            safetensors_path = os.path.join(self.model_path, "model.safetensors")
+            if os.path.exists(safetensors_path):
+                ckpt_file = "model.safetensors"
+            else:
+                raise FileNotFoundError(f"No index.json file found in {self.model_path}")
+        elif len(index_json_path) > 1:
             raise FileNotFoundError(
                 f"Multiple index.json files found in {self.model_path}"
             )
-        index_json_path = index_json_path[0]
+        else:
+            index_json_path = index_json_path[0]
 
-        with open(index_json_path, "r") as f:
-            index_json = json.load(f)
-        ckpt_file = index_json["weight_map"][lm_head_key]
+            with open(index_json_path, "r") as f:
+                index_json = json.load(f)
+            ckpt_file = index_json["weight_map"][lm_head_key]
 
         if ckpt_file.endswith(".safetensors"):
             with safe_open(

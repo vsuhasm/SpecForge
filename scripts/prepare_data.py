@@ -70,6 +70,12 @@ def parse_args():
         help="Whether to split the dataset into train and eval sets, default is False",
     )
     parser.add_argument(
+        "--test-size",
+        type=float,
+        default=0.05,
+        help="The fraction of test samples",
+    )
+    parser.add_argument(
         "--opc-subset",
         type=str,
         default="largescale_diverse_instruct",
@@ -290,7 +296,7 @@ def main():
         ds = ds.select(range(args.sample_size))
         print(f"Processing {args.sample_size} samples from the dataset {args.dataset}")
     if args.split_eval:
-        ds = ds.train_test_split(test_size=0.05)
+        ds = ds.train_test_split(test_size=args.test_size)
         train_ds = ds["train"]
         test_ds = ds["test"]
     else:

@@ -50,7 +50,10 @@ from specforge.utils import (
     print_on_rank0,
     print_with_rank,
     rank_0_priority,
+    logger
 )
+
+logger.setLevel("INFO")
 
 
 def parse_args() -> Tuple[ArgumentParser, Namespace]:
@@ -670,6 +673,11 @@ def main():
             length=args.ttt_length,
             attention_backend=args.attention_backend,
         )
+    
+    total_trainable_params = sum(
+        p.numel() for p in eagle3_model.parameters() if p.requires_grad
+    )
+    print_with_rank(f"Total trainable parameters in eagle3_model: {total_trainable_params}")
 
     eagle3_model = FSDP(
         eagle3_model,

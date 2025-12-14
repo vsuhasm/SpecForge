@@ -57,7 +57,9 @@ from specforge.distributed import (
     is_tp_rank_0,
 )
 from specforge.modeling.target import Eagle3TargetModel, get_eagle3_target_model
-from specforge.utils import print_with_rank, rank_0_priority
+from specforge.utils import print_with_rank, rank_0_priority, logger
+
+logger.setLevel("INFO")
 
 
 @dataclass
@@ -608,6 +610,29 @@ def main():
         f"DataLoader created for DP Rank {dist.get_rank(get_dp_group())}. "
         f"Number of batches: {len(data_loader)}"
     )
+
+    # Calculate number of tokens in the dataset using dataloader
+    num_tokens = 0
+    for batch in data_loader:
+        # batch is a dict, 'input_ids' contains the tokens
+        # We need to count non-padding tokens if padding is used, but usually for hidden state prep
+        # we care about the actual tokens processed. Assuming standard huggingface batch format.
+        if args.is_vlm:
+            # For VLM, input_ids might be different or handled differently, but usually still 'input_ids'
+            num_tokens += batch["input_ids"].numel()
+        else:
+            # For text models, attention_mask tells us valid tokens
+            if "attention_mask" in batch:
+                num_tokens += batch["attention_mask"].sum().item()
+            else:
+                num_tokens += batch["input_ids"].numel()
+    
+    # Aggregate total tokens across all DP ranks
+    num_tokens_tensor = torch.tensor(num_tokens, device="cuda")
+    dist.all_reduce(num_tokens_tensor, op=dist.ReduceOp.SUM, group=get_dp_group())
+    total_tokens = num_tokens_tensor.item()
+    print_with_rank(f"Total tokens in dataset: {total_tokens}")
+
 
     # Calculate starting index and sample count for current DP rank
     total = len(eagle3_dataset)
