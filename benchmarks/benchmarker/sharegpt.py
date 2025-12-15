@@ -26,22 +26,22 @@ class ShareGPTBenchmarker(Benchmarker):
     def load_data(self) -> Tuple[List[Dict[str, Any]], List[None]]:
         """Load and preprocess ShareGPT dataset."""
         # Read from local path
-        file_path = "/root/qwen3-0.6b_specforge/cache/dataset/sharegpt_test.jsonl"
+        file_path = "/root/specforge_experiments/cache/dataset/sharegpt_train.jsonl"
         questions_data = list(read_jsonl(file_path))
 
         if self.num_samples is not None:
             questions_data = questions_data[: self.num_samples]
 
         # Calculate max turns in this dataset (or subset)
-        self.max_turns = 0
+        # self.max_turns = 0
         questions = []
         
         for q in questions_data:
             conversations = q["conversations"]
             # Filter for user messages to determine turns
-            user_turns = [msg["content"] for msg in conversations if msg["role"] == "user"]
-            current_turns = len(user_turns)
-            self.max_turns = max(self.max_turns, current_turns)
+            user_turns = [msg["content"] for msg in conversations if msg["role"] == "user"][:self.max_turns]
+            # current_turns = len(user_turns)
+            # self.max_turns = max(self.max_turns, current_turns)
             
             # Construct question dictionary: {"question_1": "...", "question_2": "..."}
             q_dict = {}

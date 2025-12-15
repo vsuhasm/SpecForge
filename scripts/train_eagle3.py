@@ -107,6 +107,7 @@ def parse_args() -> Tuple[ArgumentParser, Namespace]:
         help="Whether the input data is preformatted text with the chat template already applied to the conversation messages.",
     )
     dataset_group.add_argument("--build-dataset-num-proc", type=int, default=8)
+    dataset_group.add_argument("--num-samples", type=int, default=None, help="train on a subset of samples")
 
     # training hyper params
     training_group = parser.add_argument_group("training")
@@ -387,6 +388,8 @@ def build_dataloaders(
     )
     cache_key = hashlib.md5(cache_params_string.encode()).hexdigest()
     train_dataset = load_dataset("json", data_files=args.train_data_path)["train"]
+    if args.num_samples is not None:
+        train_dataset = train_dataset.select(range(args.num_samples))
     with rank_0_priority():
         train_eagle3_dataset = build_eagle3_dataset(
             dataset=train_dataset,
